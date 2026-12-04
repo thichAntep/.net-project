@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using QuanLySanBong.BUS;
 using QuanLySanBong.DTO;
@@ -13,194 +14,236 @@ namespace QuanLySanBong.GUI
 {
     public partial class ucBaoCao : UserControl
     {
+        private readonly CultureInfo vi = CultureInfo.GetCultureInfo("vi-VN");
+        private bool dangTai;
+
         public ucBaoCao()
         {
             InitializeComponent();
+            GiaoDien.ApDung(this);
+            ChinhGiaoDien();
+
+            // Designer mới gắn sẵn btnThangNay; gắn các sự kiện còn thiếu
+            Load += ucBaoCao_Load;
+            btnThongKe.Click += btnThongKe_Click;
+            btnHomNay.Click += btnHomNay_Click;
+            btnXuatExcel.Click += btnXuatExcel_Click;
         }
 
-        private void ucBaoCao_Load(object sender, EventArgs e)
+        /// <summary>Đổi 4 thẻ tổng kết sang kiểu thẻ dùng chung với Trang Chủ.</summary>
+        private void ChinhGiaoDien()
         {
-            LoadDanhSachSanBong();
+            var bang = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1 };
+            for (int i = 0; i < 4; i++)
+                bang.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
+            bang.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+
+            var the = new[] { lblTongDoanhThu, lblTienSan, lblTienDichVu, lblTongHoaDon };
+            var tieuDe = new[] { "Tổng doanh thu", "Tiền sân", "Tiền dịch vụ", "Số hóa đơn" };
+            var mau = new[] { GiaoDien.Chinh, GiaoDien.XanhLa, GiaoDien.Cam, System.Drawing.Color.FromArgb(14, 165, 233) };
+            for (int i = 0; i < 4; i++)
+            {
+                the[i].Parent!.Controls.Remove(the[i]);
+                GiaoDien.TaoThe(the[i], tieuDe[i], mau[i]);
+                bang.Controls.Add(the[i], i, 0);
+            }
+
+            pnlCards.Controls.Clear();     // bỏ các panel thẻ cũ (đặt vị trí cố định, dễ lệch)
+            pnlCards.Controls.Add(bang);
+            pnlCards.Height = LogicalToDeviceUnits(130);
+            pnlCards.Padding = new Padding(LogicalToDeviceUnits(10), LogicalToDeviceUnits(10), LogicalToDeviceUnits(10), LogicalToDeviceUnits(6));
+
+            dgvBaoCao.ReadOnly = true;
+            dgvBaoCao.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dgvBaoCao.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            cboSanBong.DropDownStyle = ComboBoxStyle.DropDownList;
+
+            XepBoLoc();
+        }
+
+        /// <summary>Xếp lại bộ lọc thành 1 hàng ngang (Designer đặt vị trí cố định nên bị chồng nhau).</summary>
+        private void XepBoLoc()
+        {
+            int d(int v) => LogicalToDeviceUnits(v);
+            foreach (var dtp in new[] { dtpTuNgay, dtpDenNgay })
+            {
+                dtp.Format = DateTimePickerFormat.Custom;
+                dtp.CustomFormat = "dd/MM/yyyy";
+                dtp.Width = d(130);
+            }
+            cboSanBong.Width = d(190);
+
+            var hang = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = true, Padding = new Padding(d(6), d(4), 0, 0) };
+            Control[] thuTu = { lblTuNgay, dtpTuNgay, lblDenNgay, dtpDenNgay, lblSan, cboSanBong, btnHomNay, btnThangNay, btnThongKe, btnXuatExcel };
+            foreach (Control c in thuTu)
+            {
+                groupBox1.Controls.Remove(c);
+                c.Dock = DockStyle.None;
+                c.Anchor = AnchorStyles.Left;
+                if (c is Label l) { l.AutoSize = true; c.Margin = new Padding(d(8), d(10), d(2), 0); }
+                else if (c is Button b) { b.AutoSize = false; b.Size = new Size(d(110), d(34)); c.Margin = new Padding(d(6), d(3), 0, 0); }
+                else c.Margin = new Padding(0, d(6), d(6), 0);
+                hang.Controls.Add(c);
+            }
+            btnXuatExcel.Text = "Xuất Excel";
+            groupBox1.Controls.Add(hang);
+            groupBox1.Height = d(80);
+        }
+
+        private async void ucBaoCao_Load(object? sender, EventArgs e)
+        {
+            if (DesignMode) return;
             SetMacDinhNgayThang();
-            LoadBaoCao();
+            await LoadDanhSachSanBong();
+            await LoadBaoCao();
         }
 
         // Đổ danh sách sân vào ComboBox
-        private void LoadDanhSachSanBong()
+        private async Task LoadDanhSachSanBong()
         {
             try
             {
-                DataTable dt = BaoCaoBUS.Instance.GetDanhSachSanBong();
-
-                // Tạo dòng "Tất cả các sân" ở đầu
+                DataTable dt = await GiaoDien.TaiAsync(this, () => BaoCaoBUS.Instance.GetDanhSachSanBong());
                 DataRow topRow = dt.NewRow();
                 topRow["MaSan"] = 0;
                 topRow["TenSan"] = "-- Tất cả các sân --";
                 dt.Rows.InsertAt(topRow, 0);
 
-                cboSanBong.DataSource = dt;
                 cboSanBong.DisplayMember = "TenSan";
                 cboSanBong.ValueMember = "MaSan";
+                cboSanBong.DataSource = dt;
                 cboSanBong.SelectedIndex = 0;
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Lỗi tải danh sách sân: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ThongBao.Loi(ex, "Không tải được danh sách sân.");
             }
         }
 
-        // Đặt khoảng ngày mặc định (đầu tháng đến cuối ngày hôm nay)
         private void SetMacDinhNgayThang()
         {
-            DateTime now = DateTime.Now;
-            dtpTuNgay.Value = new DateTime(now.Year, now.Month, 1, 0, 0, 0);
-            dtpDenNgay.Value = new DateTime(now.Year, now.Month, now.Day, 23, 59, 59);
+            DateTime now = DateTime.Today;
+            dtpTuNgay.Value = new DateTime(now.Year, now.Month, 1);
+            dtpDenNgay.Value = now;
         }
 
-        // Lấy dữ liệu và hiển thị lên Grid + Thẻ tổng kết
-        private void LoadBaoCao()
+        // Lấy dữ liệu và hiển thị lên lưới + thẻ tổng kết
+        private async Task LoadBaoCao()
         {
+            if (dangTai) return;
+            dangTai = true;
+            btnThongKe.Enabled = false;
             try
             {
-                DateTime tuNgay = dtpTuNgay.Value;
-                DateTime denNgay = dtpDenNgay.Value;
-                int maSan = 0;
+                DateTime tuNgay = dtpTuNgay.Value, denNgay = dtpDenNgay.Value;
+                int maSan = cboSanBong.SelectedValue != null && int.TryParse(cboSanBong.SelectedValue.ToString(), out int v) ? v : 0;
 
-                if (cboSanBong.SelectedValue != null && int.TryParse(cboSanBong.SelectedValue.ToString(), out int val))
-                {
-                    maSan = val;
-                }
+                List<BaoCaoHoaDonDTO> list = await GiaoDien.TaiAsync(dgvBaoCao,
+                    () => BaoCaoBUS.Instance.GetDanhSachHoaDon(tuNgay, denNgay, maSan));
 
-                List<BaoCaoHoaDonDTO> list = BaoCaoBUS.Instance.GetDanhSachHoaDon(tuNgay, denNgay, maSan);
-
-                // Gán nguồn dữ liệu cho DataGridView
                 dgvBaoCao.DataSource = null;
                 dgvBaoCao.DataSource = list;
-
-                // Định dạng tiêu đề và tiền tệ
                 FormatDataGridView();
 
-                // Tính toán các thẻ tổng kết
-                decimal tongTienSan = list.Sum(x => x.TienSan);
-                decimal tongTienDV = list.Sum(x => x.TienDichVu);
-                decimal tongDoanhThu = list.Sum(x => x.TongTien);
-                int tongSoHoaDon = list.Count;
-
-                CultureInfo cul = CultureInfo.GetCultureInfo("vi-VN");
-                lblTienSan.Text = tongTienSan.ToString("#,##0", cul) + " đ";
-                lblTienDichVu.Text = tongTienDV.ToString("#,##0", cul) + " đ";
-                lblTongDoanhThu.Text = tongDoanhThu.ToString("#,##0", cul) + " đ";
-                lblTongHoaDon.Text = tongSoHoaDon.ToString() + " hóa đơn";
+                // Doanh thu chỉ tính hóa đơn đã thanh toán
+                var daThu = list.Where(x => x.TrangThai == HangSo.HD_DA_THANH_TOAN).ToList();
+                int chuaThu = list.Count - daThu.Count;
+                GiaoDien.DatGiaTriThe(lblTongDoanhThu, daThu.Sum(x => x.TongTien).ToString("N0", vi) + " đ", "hóa đơn đã thanh toán");
+                GiaoDien.DatGiaTriThe(lblTienSan, daThu.Sum(x => x.TienSan).ToString("N0", vi) + " đ");
+                GiaoDien.DatGiaTriThe(lblTienDichVu, daThu.Sum(x => x.TienDichVu).ToString("N0", vi) + " đ");
+                GiaoDien.DatGiaTriThe(lblTongHoaDon, list.Count.ToString(),
+                    chuaThu > 0 ? $"{daThu.Count} đã thu • {chuaThu} chưa thu" : "tất cả đã thanh toán");
+            }
+            catch (ArgumentException ex)
+            {
+                ThongBao.CanhBao(ex.Message);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Lỗi lấy dữ liệu báo cáo: " + ex.Message, "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ThongBao.Loi(ex, "Không lấy được dữ liệu báo cáo.");
+            }
+            finally
+            {
+                dangTai = false;
+                btnThongKe.Enabled = true;
             }
         }
 
         private void FormatDataGridView()
         {
-            if (dgvBaoCao.Columns["MaHD"] != null) dgvBaoCao.Columns["MaHD"].HeaderText = "Mã HĐ";
-            if (dgvBaoCao.Columns["TenSan"] != null) dgvBaoCao.Columns["TenSan"].HeaderText = "Tên Sân";
-            if (dgvBaoCao.Columns["TenKH"] != null) dgvBaoCao.Columns["TenKH"].HeaderText = "Khách Hàng";
-            if (dgvBaoCao.Columns["NhanVienLap"] != null) dgvBaoCao.Columns["NhanVienLap"].HeaderText = "NV Lập";
-            if (dgvBaoCao.Columns["GioDen"] != null)
+            void Cot(string ten, string tieuDe, string? dinhDang = null)
             {
-                dgvBaoCao.Columns["GioDen"].HeaderText = "Giờ Đến";
-                dgvBaoCao.Columns["GioDen"].DefaultCellStyle.Format = "dd/MM/yyyy HH:mm";
+                var c = dgvBaoCao.Columns[ten];
+                if (c == null) return;
+                c.HeaderText = tieuDe;
+                if (dinhDang != null)
+                {
+                    c.DefaultCellStyle.Format = dinhDang;
+                    if (dinhDang == "N0") c.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                }
             }
-            if (dgvBaoCao.Columns["GioDi"] != null)
-            {
-                dgvBaoCao.Columns["GioDi"].HeaderText = "Giờ Đi";
-                dgvBaoCao.Columns["GioDi"].DefaultCellStyle.Format = "dd/MM/yyyy HH:mm";
-            }
-            if (dgvBaoCao.Columns["TienSan"] != null)
-            {
-                dgvBaoCao.Columns["TienSan"].HeaderText = "Tiền Sân";
-                dgvBaoCao.Columns["TienSan"].DefaultCellStyle.Format = "#,##0";
-            }
-            if (dgvBaoCao.Columns["TienDichVu"] != null)
-            {
-                dgvBaoCao.Columns["TienDichVu"].HeaderText = "Tiền Dịch Vụ";
-                dgvBaoCao.Columns["TienDichVu"].DefaultCellStyle.Format = "#,##0";
-            }
-            if (dgvBaoCao.Columns["TongTien"] != null)
-            {
-                dgvBaoCao.Columns["TongTien"].HeaderText = "Tổng Tiền";
-                dgvBaoCao.Columns["TongTien"].DefaultCellStyle.Format = "#,##0";
-            }
-            if (dgvBaoCao.Columns["TrangThai"] != null) dgvBaoCao.Columns["TrangThai"].HeaderText = "Trạng Thái";
+
+            Cot("MaHD", "Mã HĐ");
+            Cot("TenSan", "Tên sân");
+            Cot("TenKH", "Khách hàng");
+            Cot("NhanVienLap", "NV lập");
+            Cot("GioVao", "Giờ vào", "dd/MM/yyyy HH:mm");
+            Cot("GioRa", "Giờ ra", "dd/MM/yyyy HH:mm");
+            Cot("TienSan", "Tiền sân", "N0");
+            Cot("TienDichVu", "Tiền dịch vụ", "N0");
+            Cot("TongTien", "Tổng tiền", "N0");
+            Cot("TrangThai", "Trạng thái");
         }
 
-        // Sự kiện click nút Thống kê
-        private void btnThongKe_Click(object sender, EventArgs e)
+        private async void btnThongKe_Click(object? sender, EventArgs e) => await LoadBaoCao();
+
+        private async void btnHomNay_Click(object? sender, EventArgs e)
         {
-            LoadBaoCao();
+            dtpTuNgay.Value = DateTime.Today;
+            dtpDenNgay.Value = DateTime.Today;
+            await LoadBaoCao();
         }
 
-        // Lọc nhanh hôm nay
-        private void btnHomNay_Click(object sender, EventArgs e)
+        private async void btnThangNay_Click(object sender, EventArgs e)
         {
-            DateTime now = DateTime.Now;
-            dtpTuNgay.Value = new DateTime(now.Year, now.Month, now.Day, 0, 0, 0);
-            dtpDenNgay.Value = new DateTime(now.Year, now.Month, now.Day, 23, 59, 59);
-            LoadBaoCao();
+            SetMacDinhNgayThang();
+            DateTime now = DateTime.Today;
+            dtpDenNgay.Value = new DateTime(now.Year, now.Month, DateTime.DaysInMonth(now.Year, now.Month));
+            await LoadBaoCao();
         }
 
-        // Lọc nhanh tháng này
-        private void btnThangNay_Click(object sender, EventArgs e)
-        {
-            DateTime now = DateTime.Now;
-            dtpTuNgay.Value = new DateTime(now.Year, now.Month, 1, 0, 0, 0);
-            dtpDenNgay.Value = new DateTime(now.Year, now.Month, DateTime.DaysInMonth(now.Year, now.Month), 23, 59, 59);
-            LoadBaoCao();
-        }
-
-        // Xuất bảng ra file CSV / Excel nhanh chóng không cần thư viện ngoài
-        private void btnXuatExcel_Click(object sender, EventArgs e)
+        // Xuất CSV (UTF-8 có BOM để Excel đọc đúng tiếng Việt), không cần thư viện ngoài
+        private void btnXuatExcel_Click(object? sender, EventArgs e)
         {
             if (dgvBaoCao.Rows.Count == 0)
             {
-                MessageBox.Show("Không có dữ liệu để xuất!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ThongBao.CanhBao("Không có dữ liệu để xuất!");
                 return;
             }
 
-            SaveFileDialog sfd = new SaveFileDialog();
-            sfd.Filter = "CSV (*.csv)|*.csv|Excel Workbook (*.xlsx)|*.xlsx";
-            sfd.FileName = $"BaoCaoDoanhThu_{DateTime.Now:yyyyMMdd_HHmm}.csv";
-
-            if (sfd.ShowDialog() == DialogResult.OK)
+            using var sfd = new SaveFileDialog
             {
-                try
-                {
-                    StringBuilder sb = new StringBuilder();
+                Filter = "CSV mở bằng Excel (*.csv)|*.csv",
+                FileName = $"BaoCaoDoanhThu_{DateTime.Now:yyyyMMdd_HHmm}.csv"
+            };
+            if (sfd.ShowDialog() != DialogResult.OK) return;
 
-                    // Tiêu đề cột
-                    string[] columnNames = dgvBaoCao.Columns.Cast<DataGridViewColumn>()
-                        .Select(column => "\"" + column.HeaderText.Replace("\"", "\"\"") + "\"")
-                        .ToArray();
-                    sb.AppendLine(string.Join(",", columnNames));
+            try
+            {
+                var cot = dgvBaoCao.Columns.Cast<DataGridViewColumn>().Where(c => c.Visible).OrderBy(c => c.DisplayIndex).ToList();
+                static string Bao(string? s) => "\"" + (s ?? "").Replace("\"", "\"\"") + "\"";
 
-                    // Dữ liệu từng dòng
-                    foreach (DataGridViewRow row in dgvBaoCao.Rows)
-                    {
-                        if (!row.IsNewRow)
-                        {
-                            string[] fields = row.Cells.Cast<DataGridViewCell>()
-                                .Select(cell => "\"" + (cell.Value?.ToString() ?? "").Replace("\"", "\"\"") + "\"")
-                                .ToArray();
-                            sb.AppendLine(string.Join(",", fields));
-                        }
-                    }
+                var sb = new StringBuilder();
+                sb.AppendLine(string.Join(",", cot.Select(c => Bao(c.HeaderText))));
+                foreach (DataGridViewRow row in dgvBaoCao.Rows)
+                    sb.AppendLine(string.Join(",", cot.Select(c => Bao(row.Cells[c.Index].FormattedValue?.ToString()))));
 
-                    // Lưu file với chuẩn UTF8 có BOM để Excel tiếng Việt không bị lỗi font
-                    File.WriteAllText(sfd.FileName, sb.ToString(), Encoding.UTF8);
-                    MessageBox.Show("Xuất báo cáo thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Lỗi xuất file: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
+                File.WriteAllText(sfd.FileName, sb.ToString(), new UTF8Encoding(true));
+                ThongBao.ThanhCong("Xuất báo cáo thành công!\n" + sfd.FileName);
+            }
+            catch (Exception ex)
+            {
+                ThongBao.Loi(ex, "Không xuất được file.");
             }
         }
     }

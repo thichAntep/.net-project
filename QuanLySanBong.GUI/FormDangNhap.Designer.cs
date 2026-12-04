@@ -51,7 +51,6 @@ namespace QuanLySanBong.GUI
             lblTieuDe.Size = new Size(594, 55);
             lblTieuDe.TabIndex = 0;
             lblTieuDe.Text = "ĐĂNG NHẬP HỆ THỐNG";
-            lblTieuDe.Click += lblTieuDe_Click;
             // 
             // lblTenDangNhap
             // 
@@ -74,7 +73,6 @@ namespace QuanLySanBong.GUI
             lblMatKhau.Size = new Size(133, 31);
             lblMatKhau.TabIndex = 2;
             lblMatKhau.Text = "Mật khẩu:";
-            lblMatKhau.Click += lblMatKhau_Click;
             // 
             // txtTenDangNhap
             // 
@@ -84,7 +82,6 @@ namespace QuanLySanBong.GUI
             txtTenDangNhap.Name = "txtTenDangNhap";
             txtTenDangNhap.Size = new Size(461, 38);
             txtTenDangNhap.TabIndex = 3;
-            txtTenDangNhap.TextChanged += txtTenDangNhap_TextChanged;
             // 
             // txtMatKhau
             // 
@@ -95,7 +92,6 @@ namespace QuanLySanBong.GUI
             txtMatKhau.Size = new Size(461, 38);
             txtMatKhau.TabIndex = 4;
             txtMatKhau.UseSystemPasswordChar = true;
-            txtMatKhau.TextChanged += txtMatKhau_TextChanged;
             // 
             // btnDangNhap
             // 
@@ -163,7 +159,6 @@ namespace QuanLySanBong.GUI
             Name = "FormDangNhap";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Đăng nhập - Quản lý sân bóng";
-            Load += FormDangNhap_Load;
             ResumeLayout(false);
             PerformLayout();
         }

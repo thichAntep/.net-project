@@ -121,7 +121,6 @@
             label2.Size = new Size(206, 32);
             label2.TabIndex = 0;
             label2.Text = "Phiếu Thanh Toán";
-            label2.Click += label2_Click;
             // 
             // tableLayoutPanel2
             // 

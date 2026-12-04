@@ -237,7 +237,6 @@
             btnXacNhanXoar.TabIndex = 8;
             btnXacNhanXoar.Text = "Xóa Khung Giờ";
             btnXacNhanXoar.UseVisualStyleBackColor = true;
-            btnXacNhanXoar.Click += btnXacNhanXoar_Click;
             // 
             // lblGiaTienXoa
             // 
@@ -318,7 +317,6 @@
             btnXoaSan.TabIndex = 1;
             btnXoaSan.Text = "Xóa Sân";
             btnXoaSan.UseVisualStyleBackColor = true;
-            btnXoaSan.Click += btnXoaSan_Click;
             // 
             // dgvDanhSachSan
             // 

@@ -84,7 +84,6 @@
             tableLayoutPanel2.RowStyles.Add(new RowStyle(SizeType.Absolute, 20F));
             tableLayoutPanel2.Size = new Size(1602, 158);
             tableLayoutPanel2.TabIndex = 0;
-            tableLayoutPanel2.Paint += tableLayoutPanel2_Paint;
             // 
             // lblSanDaDat
             // 
@@ -94,7 +93,6 @@
             lblSanDaDat.Name = "lblSanDaDat";
             lblSanDaDat.Size = new Size(0, 32);
             lblSanDaDat.TabIndex = 0;
-            lblSanDaDat.Click += label1_Click;
             // 
             // lblKhachMoi
             // 
@@ -132,7 +130,6 @@
             lblDoanhThu.Size = new Size(185, 45);
             lblDoanhThu.TabIndex = 1;
             lblDoanhThu.Text = "Doanh Thu";
-            lblDoanhThu.Click += label2_Click;
             // 
             // dgvLich
             // 
@@ -151,7 +148,6 @@
             dtpNgay.Name = "dtpNgay";
             dtpNgay.Size = new Size(400, 39);
             dtpNgay.TabIndex = 6;
-            dtpNgay.ValueChanged += dateTimePicker1_ValueChanged;
             // 
             // panel1
             // 

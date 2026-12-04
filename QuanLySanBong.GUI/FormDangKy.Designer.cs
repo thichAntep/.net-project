@@ -47,7 +47,6 @@
             txtTenDangNhap.Name = "txtTenDangNhap";
             txtTenDangNhap.Size = new Size(372, 39);
             txtTenDangNhap.TabIndex = 0;
-            txtTenDangNhap.TextChanged += txtTenDangNhap_TextChanged;
             // 
             // txtMatKhau
             // 
@@ -63,7 +62,6 @@
             txtNhapLaiMatKhau.Name = "txtNhapLaiMatKhau";
             txtNhapLaiMatKhau.Size = new Size(372, 39);
             txtNhapLaiMatKhau.TabIndex = 2;
-            txtNhapLaiMatKhau.TextChanged += txtNhapLaiMatKhau_TextChanged;
             // 
             // txtHoTen
             // 
@@ -71,7 +69,6 @@
             txtHoTen.Name = "txtHoTen";
             txtHoTen.Size = new Size(372, 39);
             txtHoTen.TabIndex = 10;
-            txtHoTen.TextChanged += txtHoTen_TextChanged;
             // 
             // lebael1
             // 
@@ -81,7 +78,6 @@
             lebael1.Size = new Size(193, 32);
             lebael1.TabIndex = 6;
             lebael1.Text = "Tên Đăng Nhập: ";
-            lebael1.Click += lebael1_Click;
             // 
             // label2
             // 
@@ -117,7 +113,6 @@
             label1.Size = new Size(95, 32);
             label1.TabIndex = 11;
             label1.Text = "Họ Tên:";
-            label1.Click += label1_Click;
             // 
             // btnDangKy
             // 
@@ -157,7 +152,6 @@
             Controls.Add(txtTenDangNhap);
             Name = "FormDangKy";
             Text = "DangKy";
-            Load += FormDangKy_Load;
             ResumeLayout(false);
             PerformLayout();
         }
