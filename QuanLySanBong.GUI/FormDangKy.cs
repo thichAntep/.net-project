@@ -11,13 +11,6 @@ namespace QuanLySanBong.GUI
         public FormDangKy()
         {
             InitializeComponent();
-            Text = "Đăng ký tài khoản nhân viên";
-            StartPosition = FormStartPosition.CenterParent;
-            txtMatKhau.UseSystemPasswordChar = true;
-            txtNhapLaiMatKhau.UseSystemPasswordChar = true;
-            AcceptButton = btnDangKy;
-            CancelButton = btnQuaylai;
-            GiaoDien.ApDung(this);
         }
 
         private async void btnDangKy_Click(object sender, EventArgs e)

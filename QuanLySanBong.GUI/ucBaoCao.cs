@@ -20,74 +20,7 @@ namespace QuanLySanBong.GUI
         public ucBaoCao()
         {
             InitializeComponent();
-            GiaoDien.ApDung(this);
-            ChinhGiaoDien();
-
-            // Designer mới gắn sẵn btnThangNay; gắn các sự kiện còn thiếu
-            Load += ucBaoCao_Load;
-            btnThongKe.Click += btnThongKe_Click;
-            btnHomNay.Click += btnHomNay_Click;
-            btnXuatExcel.Click += btnXuatExcel_Click;
-        }
-
-        /// <summary>Đổi 4 thẻ tổng kết sang kiểu thẻ dùng chung với Trang Chủ.</summary>
-        private void ChinhGiaoDien()
-        {
-            var bang = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1 };
-            for (int i = 0; i < 4; i++)
-                bang.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
-            bang.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-
-            var the = new[] { lblTongDoanhThu, lblTienSan, lblTienDichVu, lblTongHoaDon };
-            var tieuDe = new[] { "Tổng doanh thu", "Tiền sân", "Tiền dịch vụ", "Số hóa đơn" };
-            var mau = new[] { GiaoDien.Chinh, GiaoDien.XanhLa, GiaoDien.Cam, System.Drawing.Color.FromArgb(14, 165, 233) };
-            for (int i = 0; i < 4; i++)
-            {
-                the[i].Parent!.Controls.Remove(the[i]);
-                GiaoDien.TaoThe(the[i], tieuDe[i], mau[i]);
-                bang.Controls.Add(the[i], i, 0);
-            }
-
-            pnlCards.Controls.Clear();     // bỏ các panel thẻ cũ (đặt vị trí cố định, dễ lệch)
-            pnlCards.Controls.Add(bang);
-            pnlCards.Height = LogicalToDeviceUnits(130);
-            pnlCards.Padding = new Padding(LogicalToDeviceUnits(10), LogicalToDeviceUnits(10), LogicalToDeviceUnits(10), LogicalToDeviceUnits(6));
-
-            dgvBaoCao.ReadOnly = true;
-            dgvBaoCao.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvBaoCao.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            cboSanBong.DropDownStyle = ComboBoxStyle.DropDownList;
-
-            XepBoLoc();
-        }
-
-        /// <summary>Xếp lại bộ lọc thành 1 hàng ngang (Designer đặt vị trí cố định nên bị chồng nhau).</summary>
-        private void XepBoLoc()
-        {
-            int d(int v) => LogicalToDeviceUnits(v);
-            foreach (var dtp in new[] { dtpTuNgay, dtpDenNgay })
-            {
-                dtp.Format = DateTimePickerFormat.Custom;
-                dtp.CustomFormat = "dd/MM/yyyy";
-                dtp.Width = d(130);
-            }
-            cboSanBong.Width = d(190);
-
-            var hang = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = true, Padding = new Padding(d(6), d(4), 0, 0) };
-            Control[] thuTu = { lblTuNgay, dtpTuNgay, lblDenNgay, dtpDenNgay, lblSan, cboSanBong, btnHomNay, btnThangNay, btnThongKe, btnXuatExcel };
-            foreach (Control c in thuTu)
-            {
-                groupBox1.Controls.Remove(c);
-                c.Dock = DockStyle.None;
-                c.Anchor = AnchorStyles.Left;
-                if (c is Label l) { l.AutoSize = true; c.Margin = new Padding(d(8), d(10), d(2), 0); }
-                else if (c is Button b) { b.AutoSize = false; b.Size = new Size(d(110), d(34)); c.Margin = new Padding(d(6), d(3), 0, 0); }
-                else c.Margin = new Padding(0, d(6), d(6), 0);
-                hang.Controls.Add(c);
-            }
-            btnXuatExcel.Text = "Xuất Excel";
-            groupBox1.Controls.Add(hang);
-            groupBox1.Height = d(80);
+            GiaoDien.BatDoubleBuffer(dgvBaoCao);
         }
 
         private async void ucBaoCao_Load(object? sender, EventArgs e)
@@ -143,16 +76,15 @@ namespace QuanLySanBong.GUI
 
                 dgvBaoCao.DataSource = null;
                 dgvBaoCao.DataSource = list;
-                FormatDataGridView();
 
                 // Doanh thu chỉ tính hóa đơn đã thanh toán
                 var daThu = list.Where(x => x.TrangThai == HangSo.HD_DA_THANH_TOAN).ToList();
                 int chuaThu = list.Count - daThu.Count;
-                GiaoDien.DatGiaTriThe(lblTongDoanhThu, daThu.Sum(x => x.TongTien).ToString("N0", vi) + " đ", "hóa đơn đã thanh toán");
-                GiaoDien.DatGiaTriThe(lblTienSan, daThu.Sum(x => x.TienSan).ToString("N0", vi) + " đ");
-                GiaoDien.DatGiaTriThe(lblTienDichVu, daThu.Sum(x => x.TienDichVu).ToString("N0", vi) + " đ");
-                GiaoDien.DatGiaTriThe(lblTongHoaDon, list.Count.ToString(),
-                    chuaThu > 0 ? $"{daThu.Count} đã thu • {chuaThu} chưa thu" : "tất cả đã thanh toán");
+                lblTongDoanhThu.Text = daThu.Sum(x => x.TongTien).ToString("N0", vi) + " đ";
+                lblTienSan.Text = daThu.Sum(x => x.TienSan).ToString("N0", vi) + " đ";
+                lblTienDichVu.Text = daThu.Sum(x => x.TienDichVu).ToString("N0", vi) + " đ";
+                lblTongHoaDon.Text = list.Count.ToString();
+                lblTongHoaDonPhu.Text = chuaThu > 0 ? $"{daThu.Count} đã thu • {chuaThu} chưa thu" : "tất cả đã thanh toán";
             }
             catch (ArgumentException ex)
             {
@@ -167,32 +99,6 @@ namespace QuanLySanBong.GUI
                 dangTai = false;
                 btnThongKe.Enabled = true;
             }
-        }
-
-        private void FormatDataGridView()
-        {
-            void Cot(string ten, string tieuDe, string? dinhDang = null)
-            {
-                var c = dgvBaoCao.Columns[ten];
-                if (c == null) return;
-                c.HeaderText = tieuDe;
-                if (dinhDang != null)
-                {
-                    c.DefaultCellStyle.Format = dinhDang;
-                    if (dinhDang == "N0") c.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-                }
-            }
-
-            Cot("MaHD", "Mã HĐ");
-            Cot("TenSan", "Tên sân");
-            Cot("TenKH", "Khách hàng");
-            Cot("NhanVienLap", "NV lập");
-            Cot("GioVao", "Giờ vào", "dd/MM/yyyy HH:mm");
-            Cot("GioRa", "Giờ ra", "dd/MM/yyyy HH:mm");
-            Cot("TienSan", "Tiền sân", "N0");
-            Cot("TienDichVu", "Tiền dịch vụ", "N0");
-            Cot("TongTien", "Tổng tiền", "N0");
-            Cot("TrangThai", "Trạng thái");
         }
 
         private async void btnThongKe_Click(object? sender, EventArgs e) => await LoadBaoCao();

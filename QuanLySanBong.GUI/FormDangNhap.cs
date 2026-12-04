@@ -11,10 +11,6 @@ namespace QuanLySanBong.GUI
         public FormDangNhap()
         {
             InitializeComponent();
-            StartPosition = FormStartPosition.CenterScreen;
-            GiaoDien.ApDung(this);
-            GiaoDien.NutPhu(btnDangKy);
-            lblTieuDe.ForeColor = GiaoDien.Chinh;
         }
 
         private async void btnDangNhap_Click(object sender, EventArgs e)

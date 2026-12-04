@@ -10,7 +10,8 @@ using QuanLySanBong.DTO;
 
 namespace QuanLySanBong.GUI
 {
-    // File này đi cùng ucDichVu.Designer.cs. Không đổi tên control trong Designer.
+    // Bố cục, màu, các cột của lưới phiếu nằm trong ucDichVu.Designer.cs (kéo thả được).
+    // File này chỉ chứa logic và phần vẽ các thẻ dịch vụ (dữ liệu động từ DB).
     public partial class ucDichVu : UserControl
     {
         private readonly DichVuBUS bus = new DichVuBUS();
@@ -28,15 +29,12 @@ namespace QuanLySanBong.GUI
         public ucDichVu()
         {
             InitializeComponent();
-            GiaoDien.ApDung(this);
-            Load += ucDichVu_Load;
+            GiaoDien.BatDoubleBuffer(dgvPhieu);
             // Quay lại màn hình thì tải lại (hóa đơn có thể đã được thanh toán ở màn Hóa Đơn)
             ParentChanged += async (s, e) => { if (Parent != null && daTaiLanDau && !dangXuLy) await TaiDuLieu(); };
             txtTimKiem.TextChanged += (s, e) => LocDichVu();
             cboLoaiDV.SelectedIndexChanged += (s, e) => LocDichVu();
             cboSanDangDa.SelectedIndexChanged += async (s, e) => { if (!dangTaiSan) await TaiChiTietPhieu(); };
-            btnThanhToan.Click += btnThanhToan_Click;
-            btnInHoaDon.Click += btnInHoaDon_Click;
             Disposed += (s, e) => { fontO?.Dispose(); fontTen?.Dispose(); };
         }
 
@@ -49,50 +47,8 @@ namespace QuanLySanBong.GUI
             if (DesignMode) return;
             fontO = new Font(Font.FontFamily, Font.SizeInPoints * 0.85f);
             fontTen = new Font(Font.FontFamily, Font.SizeInPoints * 0.95f, FontStyle.Bold);
-            ChinhGiaoDien();
             await TaiDuLieu();
             daTaiLanDau = true;
-        }
-
-        private void ChinhGiaoDien()
-        {
-            tblMain.Dock = DockStyle.Fill;
-            tblLeft.Dock = DockStyle.Fill;
-            tableLayoutPanel1.Dock = DockStyle.Fill;
-            tableLayoutPanel2.Dock = DockStyle.Fill;
-            tableLayoutPanel3.Dock = DockStyle.Fill;
-
-            txtTimKiem.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-            txtTimKiem.PlaceholderText = "🔍 Nhập tên món/dịch vụ cần tìm...";
-            cboLoaiDV.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-            cboLoaiDV.DropDownStyle = ComboBoxStyle.DropDownList;
-            cboSanDangDa.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-            cboSanDangDa.DropDownStyle = ComboBoxStyle.DropDownList;
-
-            fplDichVu.Dock = DockStyle.Fill;
-            fplDichVu.AutoScroll = true;
-            fplDichVu.BackColor = GiaoDien.Nen;
-
-            foreach (var b in new[] { btnThanhToan, btnInHoaDon })
-            {
-                b.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-                b.Height = LogicalToDeviceUnits(42);
-            }
-            btnInHoaDon.Text = "🖨  In hóa đơn";
-
-            // Bảng chi tiết hóa đơn đang mở
-            dgvPhieu.AutoGenerateColumns = false;
-            dgvPhieu.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvPhieu.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            dgvPhieu.Columns.Clear();
-            var giua = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter };
-            var tien = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleRight, Format = "N0" };
-            dgvPhieu.Columns.Add(new DataGridViewTextBoxColumn { Name = "colMaDV", DataPropertyName = "MaDV", Visible = false });
-            dgvPhieu.Columns.Add(new DataGridViewTextBoxColumn { Name = "colTenDV", HeaderText = "Tên dịch vụ", DataPropertyName = "TenDV", FillWeight = 42, ReadOnly = true });
-            dgvPhieu.Columns.Add(new DataGridViewTextBoxColumn { Name = "colSoLuong", HeaderText = "SL", DataPropertyName = "SoLuong", FillWeight = 13, DefaultCellStyle = giua, ReadOnly = true });
-            dgvPhieu.Columns.Add(new DataGridViewTextBoxColumn { Name = "colDonGia", HeaderText = "Đơn giá", DataPropertyName = "DonGia", FillWeight = 20, DefaultCellStyle = tien, ReadOnly = true });
-            dgvPhieu.Columns.Add(new DataGridViewTextBoxColumn { Name = "colThanhTien", HeaderText = "Thành tiền", DataPropertyName = "ThanhTien", FillWeight = 23, DefaultCellStyle = tien, ReadOnly = true });
-            dgvPhieu.Columns.Add(new DataGridViewButtonColumn { Name = "colXoa", HeaderText = "", Text = "✕", UseColumnTextForButtonValue = true, FillWeight = 10, FlatStyle = FlatStyle.Flat });
         }
 
         private async Task TaiDuLieu()

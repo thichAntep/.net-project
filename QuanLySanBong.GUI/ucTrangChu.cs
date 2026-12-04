@@ -25,8 +25,9 @@ namespace QuanLySanBong.GUI
         public ucTrangChu()
         {
             InitializeComponent();
-            ChinhGiaoDien();
-            CauHinhLuoi();
+            GiaoDien.BatDoubleBuffer(dgvLich);
+            fontDam = new Font(dgvLich.Font, FontStyle.Bold);
+            btnThemSan.Visible = PhienDangNhap.LaAdmin;     // chỉ Admin được quản lý sân
 
             Load += async (s, e) => { if (!DesignMode) await TaiDuLieu(false); };
             dtpNgay.ValueChanged += async (s, e) => await TaiDuLieu(false);
@@ -39,74 +40,6 @@ namespace QuanLySanBong.GUI
                 if (Parent != null && daTaiLanDau) await TaiDuLieu(false);
             };
             Disposed += (s, e) => { timerLamMoi.Dispose(); fontDam?.Dispose(); };
-        }
-
-        // ================== GIAO DIỆN ==================
-
-        private void ChinhGiaoDien()
-        {
-            GiaoDien.ApDung(this);
-            int d(int v) => LogicalToDeviceUnits(v);
-
-            // 4 thẻ số liệu
-            pnlHeader.BackColor = GiaoDien.Nen;
-            pnlHeader.Height = d(130);
-            pnlHeader.Padding = new Padding(d(10), d(10), d(10), 0);
-            tableLayoutPanel2.Dock = DockStyle.Fill;
-            GiaoDien.TaoThe(lblSanDaDat, "Lượt đặt hôm nay", GiaoDien.Chinh);
-            GiaoDien.TaoThe(lblDoanhThu, "Doanh thu hôm nay", GiaoDien.XanhLa);
-            GiaoDien.TaoThe(lblKhachMoi, "Lượt sắp tới hôm nay", GiaoDien.Cam);
-            GiaoDien.TaoThe(lblSanTrong, "Sân trống lúc này", Color.FromArgb(14, 165, 233));
-
-            // Thanh công cụ: tiêu đề + chọn ngày + chú thích | nút Quản lý sân
-            var thanhCongCu = new Panel { Dock = DockStyle.Top, Height = d(54) };
-            var trai = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false };
-            trai.Controls.Add(new Label
-            {
-                Text = "Lịch sân",
-                AutoSize = true,
-                Font = new Font("Segoe UI Semibold", 13f, FontStyle.Bold),
-                ForeColor = GiaoDien.Chu,
-                Margin = new Padding(0, d(10), d(12), 0)
-            });
-            dtpNgay.Dock = DockStyle.None;
-            dtpNgay.Format = DateTimePickerFormat.Custom;
-            dtpNgay.CustomFormat = "dddd, dd/MM/yyyy";
-            dtpNgay.Width = d(230);
-            dtpNgay.Margin = new Padding(0, d(12), d(12), 0);
-            trai.Controls.Add(dtpNgay);
-            GiaoDien.ThemChuThich(trai, GiaoDien.OTrong, "Trống");
-            GiaoDien.ThemChuThich(trai, GiaoDien.ODaDat, "Đã đặt");
-            GiaoDien.ThemChuThich(trai, GiaoDien.ODangDa, "Đang sử dụng");
-            GiaoDien.ThemChuThich(trai, GiaoDien.ODaQua, "Đã qua");
-            GiaoDien.ThemChuThich(trai, GiaoDien.OBaoTri, "Bảo trì");
-
-            btnThemSan.Text = "⚙  Quản lý sân";
-            btnThemSan.Dock = DockStyle.Right;
-            btnThemSan.Width = d(150);
-            btnThemSan.Visible = PhienDangNhap.LaAdmin;
-
-            thanhCongCu.Controls.Add(trai);
-            thanhCongCu.Controls.Add(btnThemSan);
-
-            panel1.Padding = new Padding(d(20), d(6), d(20), d(16));
-            panel1.Controls.Clear();
-            dgvLich.Dock = DockStyle.Fill;
-            panel1.Controls.Add(dgvLich);
-            panel1.Controls.Add(thanhCongCu);
-        }
-
-        private void CauHinhLuoi()
-        {
-            dgvLich.ReadOnly = true;
-            dgvLich.SelectionMode = DataGridViewSelectionMode.CellSelect;
-            dgvLich.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            dgvLich.RowTemplate.Height = LogicalToDeviceUnits(64);
-            dgvLich.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
-            dgvLich.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            dgvLich.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            dgvLich.CellBorderStyle = DataGridViewCellBorderStyle.Single;
-            fontDam = new Font(dgvLich.Font, FontStyle.Bold);
         }
 
         // ================== TẢI DỮ LIỆU ==================
@@ -139,10 +72,10 @@ namespace QuanLySanBong.GUI
 
         private void HienThongKe(ThongKeHomNayDTO tk)
         {
-            GiaoDien.DatGiaTriThe(lblSanDaDat, tk.LuotDatHomNay.ToString(), "phiếu đặt (không tính phiếu hủy)");
-            GiaoDien.DatGiaTriThe(lblDoanhThu, tk.DoanhThuHomNay.ToString("N0", vi) + " đ", "hóa đơn đã thanh toán");
-            GiaoDien.DatGiaTriThe(lblKhachMoi, tk.LuotSapToi.ToString(), "phiếu chưa tới giờ đá");
-            GiaoDien.DatGiaTriThe(lblSanTrong, $"{tk.SanTrongLucNay} / {tk.TongSoSan}", "sân sẵn sàng nhận khách");
+            lblSanDaDat.Text = tk.LuotDatHomNay.ToString();
+            lblDoanhThu.Text = tk.DoanhThuHomNay.ToString("N0", vi) + " đ";
+            lblKhachMoi.Text = tk.LuotSapToi.ToString();
+            lblSanTrong.Text = $"{tk.SanTrongLucNay} / {tk.TongSoSan}";
         }
 
         /// <summary>Vẽ lưới lịch: mỗi hàng 1 sân, mỗi cột 1 khung giờ.</summary>

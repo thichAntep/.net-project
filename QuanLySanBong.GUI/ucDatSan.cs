@@ -9,8 +9,8 @@ using QuanLySanBong.DTO;
 
 namespace QuanLySanBong.GUI
 {
-    // File này đi cùng ucDatSan.Designer.cs (tblMain, tblTrai, tblPhai, tblLoc, tblFieds,
-    // fplChuThich, fplSoDoSan, txtKhunGio, tableLayoutPanel1 ...). Không đổi tên control trong Designer.
+    // Bố cục, màu, chú thích màu nằm trong ucDatSan.Designer.cs (kéo thả được).
+    // File này chỉ chứa logic và phần vẽ các ô khung giờ (dữ liệu động từ DB).
     public partial class ucDatSan : UserControl
     {
         private readonly DatSanBUS bus = new DatSanBUS();
@@ -25,15 +25,10 @@ namespace QuanLySanBong.GUI
         public ucDatSan()
         {
             InitializeComponent();
-            GiaoDien.ApDung(this);
-            Load += ucDatSan_Load;
             // Quay lại màn hình thì tải lại sơ đồ (máy khác / màn khác có thể đã đặt, hủy, thanh toán)
             ParentChanged += async (s, e) => { if (Parent != null && cboLoaiSan.DataSource != null) await TimKiem(); };
             btnTimKiem.Click += async (s, e) => await TimKiem();
-            btnDatSan.Click += btnDatSan_Click;
-            btnHuyPhieu.Click += btnHuyPhieu_Click;
             btnLamMoi.Click += (s, e) => LamMoiPhieu();
-            txtSDT.Leave += txtSDT_Leave;
             Disposed += (s, e) => { fontO?.Dispose(); fontTen?.Dispose(); };
         }
 
@@ -45,8 +40,6 @@ namespace QuanLySanBong.GUI
 
             fontO = new Font(Font.FontFamily, Font.SizeInPoints * 0.8f);
             fontTen = new Font(Font.FontFamily, Font.SizeInPoints * 0.9f, FontStyle.Bold);
-            ChinhGiaoDien();
-            TaoChuThich();
             dtpNgay.Value = DateTime.Today;
             LamMoiPhieu();
 
@@ -54,7 +47,6 @@ namespace QuanLySanBong.GUI
             {
                 var dsLoai = await GiaoDien.TaiAsync(this, () => bus.LayLoaiSan());
                 dsLoai.Insert(0, new LoaiSanDTO { MaLoai = 0, TenLoai = "Tất cả loại sân" });
-                cboLoaiSan.DropDownStyle = ComboBoxStyle.DropDownList;
                 cboLoaiSan.DisplayMember = "TenLoai";
                 cboLoaiSan.ValueMember = "MaLoai";
                 cboLoaiSan.DataSource = dsLoai;
@@ -66,65 +58,6 @@ namespace QuanLySanBong.GUI
                 return;
             }
             await TimKiem();
-        }
-
-        /// <summary>Bù những thuộc tính mà Designer chưa đặt (dock, anchor, chỉ-đọc...).</summary>
-        private void ChinhGiaoDien()
-        {
-            tblLoc.Dock = DockStyle.Fill;
-            tableLayoutPanel1.Dock = DockStyle.Fill;
-
-            foreach (var tb in new[] { txtSan, txtNgay, txtKhunGio, txtDonGia, txtSDT, txtTenKH })
-                tb.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-            numTienCoc.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-            txtGhiChu.Multiline = true;
-            txtGhiChu.ScrollBars = ScrollBars.Vertical;
-            txtGhiChu.Dock = DockStyle.Fill;
-
-            // các ô chỉ để hiển thị
-            foreach (var tb in new[] { txtSan, txtNgay, txtKhunGio, txtDonGia })
-            {
-                tb.ReadOnly = true;
-                tb.BackColor = GiaoDien.TieuDeLuoi;
-            }
-
-            txtSDT.MaxLength = 11;
-            txtSDT.PlaceholderText = "Nhập SĐT để tìm khách cũ";
-            numTienCoc.ThousandsSeparator = true;
-            numTienCoc.Increment = 50000;
-
-            dtpNgay.Format = DateTimePickerFormat.Custom;
-            dtpNgay.CustomFormat = "dd/MM/yyyy";
-
-            btnTimKiem.Dock = DockStyle.None;
-            btnTimKiem.Anchor = AnchorStyles.None;
-            btnTimKiem.Size = new Size(LogicalToDeviceUnits(130), LogicalToDeviceUnits(36));
-            btnTimKiem.Text = "🔍  Tìm kiếm";
-
-            fplSoDoSan.FlowDirection = FlowDirection.TopDown;
-            fplSoDoSan.WrapContents = false;
-            fplSoDoSan.AutoScroll = true;
-            fplSoDoSan.BackColor = GiaoDien.The;
-        }
-
-        /// <summary>Vẽ phần chú thích màu vào fplChuThich.</summary>
-        private void TaoChuThich()
-        {
-            fplChuThich.Controls.Clear();
-            fplChuThich.FlowDirection = FlowDirection.LeftToRight;
-            fplChuThich.WrapContents = true;
-            fplChuThich.Controls.Add(new Label
-            {
-                Text = "Chú thích:",
-                AutoSize = true,
-                Font = fontTen,
-                ForeColor = GiaoDien.Chu,
-                Margin = new Padding(6, 8, 6, 3)
-            });
-            GiaoDien.ThemChuThich(fplChuThich, GiaoDien.OTrong, "Trống");
-            GiaoDien.ThemChuThich(fplChuThich, GiaoDien.ODaDat, "Đã đặt");
-            GiaoDien.ThemChuThich(fplChuThich, GiaoDien.ODangDa, "Đang đá");
-            GiaoDien.ThemChuThich(fplChuThich, GiaoDien.OBaoTri, "Bảo trì");
         }
 
         // ================== SƠ ĐỒ ==================

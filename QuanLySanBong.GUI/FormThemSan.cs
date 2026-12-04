@@ -20,36 +20,17 @@ namespace QuanLySanBong.GUI
         public FormThemSan()
         {
             InitializeComponent();
-            Text = "Quản lý sân";
-            StartPosition = FormStartPosition.CenterParent;
-            btnXoaSan.Text = "Xóa khung giờ";
-            GiaoDien.ApDung(this);
-            foreach (var b in new[] { btnThemSan, btnXoaSan })
-            {
-                b.AutoSize = true;
-                b.Padding = new Padding(LogicalToDeviceUnits(8), 0, LogicalToDeviceUnits(8), 0);
-            }
-
-            btnThemSan.Click += btnThemSan_Click;
-            btnXoaSan.Click += btnXoaSan_Click;
-            btnLuuThem.Click += btnLuuThem_Click;
-            btnHuy.Click += (s, e) => grpThemSan.Visible = false;
-            btnXacNhanXoar.Click += btnXacNhanXoar_Click;
-            btnHuyXoa.Click += (s, e) => grpXoaSan.Visible = false;
-            cboLoaiSan.SelectedIndexChanged += cboLoaiSan_SelectedIndexChanged;
-            cboXoaSan.SelectedIndexChanged += async (s, e) => await TaiKhungGioCuaSan();
-            cboXoaKhungGio.SelectedIndexChanged += cboXoaKhungGio_SelectedIndexChanged;
-
-            cboLoaiSan.DropDownStyle = ComboBoxStyle.DropDownList;
-            cboXoaSan.DropDownStyle = ComboBoxStyle.DropDownList;
-            cboXoaKhungGio.DropDownStyle = ComboBoxStyle.DropDownList;
-            nudGiaTien.ThousandsSeparator = true;
-            nudGiaTien.Increment = 10000;
-
-            grpThemSan.Visible = false;
-            grpXoaSan.Visible = false;
-            Load += async (s, e) => await TaiDuLieu();
+            GiaoDien.BatDoubleBuffer(dgvDanhSachSan);
+            GiaoDien.BatDoubleBuffer(dgvDanhSachXoa);
         }
+
+        private async void FormThemSan_Load(object? sender, EventArgs e) => await TaiDuLieu();
+
+        private void btnHuy_Click(object? sender, EventArgs e) => grpThemSan.Visible = false;
+
+        private void btnHuyXoa_Click(object? sender, EventArgs e) => grpXoaSan.Visible = false;
+
+        private async void cboXoaSan_SelectedIndexChanged(object? sender, EventArgs e) => await TaiKhungGioCuaSan();
 
         // ================== TẢI DỮ LIỆU ==================
 
@@ -85,23 +66,6 @@ namespace QuanLySanBong.GUI
         {
             dgvDanhSachSan.DataSource = data;
             dgvDanhSachXoa.DataSource = data.Copy();
-            CauHinhDataGridView(dgvDanhSachSan);
-            CauHinhDataGridView(dgvDanhSachXoa);
-        }
-
-        private static void CauHinhDataGridView(DataGridView dgv)
-        {
-            dgv.ReadOnly = true;
-            dgv.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgv.MultiSelect = false;
-            dgv.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            foreach (string an in new[] { "MaSan", "MaLoai", "MaKhungGio" })
-                if (dgv.Columns.Contains(an)) dgv.Columns[an]!.Visible = false;
-            if (dgv.Columns.Contains("Giá tiền"))
-            {
-                dgv.Columns["Giá tiền"]!.DefaultCellStyle.Format = "N0";
-                dgv.Columns["Giá tiền"]!.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-            }
         }
 
         // ================== THÊM SÂN ==================
